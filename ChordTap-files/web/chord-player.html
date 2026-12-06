@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コード進行タップ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--w:#f2f2f2;--sub:#8a8a8a;--line:#2a2a2a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#000;color:var(--w)}
+body{overflow-x:clip;min-height:100vh;font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.en{font-family:"Space Grotesk","Zen Kaku Gothic New",sans-serif}
+header{height:62px;display:flex;align-items:center;padding:0 max(5vw,16px);border-bottom:1px solid var(--w)}
+.mark{width:22px;height:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;align-items:end}
+.mark i{display:block;background:var(--w);border-radius:1px}
+.mark i:nth-child(1){height:45%}.mark i:nth-child(2){height:100%}.mark i:nth-child(3){height:70%}
+main{padding:20px 0;display:flex;flex-direction:column;align-items:center}
+h1{margin:0 0 10px;font-size:13px;font-weight:400;color:var(--sub)}
+.gsel{display:inline-flex;align-items:center;gap:6px;border:1px solid #444;border-radius:24px;padding:3px}
+.gsel button{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--w);font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.gsel button:hover{background:#1a1a1a}
+.gsel button:focus-visible{outline:2px solid var(--w);outline-offset:1px}
+.gname{min-width:9.5em;text-align:center;font-size:15px;font-weight:700;display:flex;align-items:baseline;justify-content:center;gap:8px;user-select:none}
+.gname .ct{font-size:12px;font-weight:500;color:var(--sub)}
+.gname.slide{animation:sl .18s ease-out}@keyframes sl{from{opacity:0;transform:translateX(var(--dx,8px))}}
+.dots{display:flex;gap:6px;margin-top:10px;justify-content:center}
+.dots i{width:5px;height:5px;border-radius:50%;background:#444}
+.dots i.on{background:var(--w)}
+.row{width:min(520px,100vw);margin-top:28px;padding:0 max(5vw,16px)}
+.prog{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;list-style:none;margin:0;padding:0;border:1px solid #333;border-radius:16px;touch-action:pan-x pan-y}
+.prog::-webkit-scrollbar{display:none}
+.prog li{flex:0 0 100%;justify-content:flex-start;scroll-snap-align:center;scroll-snap-stop:always;padding:clamp(22px,4vw,32px) 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;user-select:none}
+.prog .pn{font-size:clamp(22px,4vw,28px);font-weight:700;line-height:1.2}
+.prog .pd{font-size:14px;color:var(--sub);line-height:1.4;font-family:"Space Grotesk",sans-serif}
+.pinfo{display:flex;justify-content:center;gap:12px;margin-top:10px;font-size:13px;color:var(--sub)}
+.pinfo .hint{color:#555}
+.prog.fade li{animation:fd .2s ease-out}@keyframes fd{from{opacity:0}}
+.chs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px;width:100%}
+.chd{padding:10px 4px 9px;text-align:center;border:1px solid #2a2a2a;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:border-color .1s,background .1s,color .1s}
+.chd .cn{font-family:"Space Grotesk",sans-serif;font-size:clamp(14px,3.6vw,18px);font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.chd .cd{font-family:"Space Grotesk",sans-serif;font-size:12px;color:var(--sub);white-space:nowrap}
+.chd .cs{font-size:11px;color:#bbb;line-height:1.35}
+.chd.on{background:var(--w);border-color:var(--w);color:#000}
+.chd.on .cd,.chd.on .cs{color:#444}
+.ps{display:flex;justify-content:center;margin-top:22px}
+.pbtn{width:72px;height:72px;border-radius:50%;border:1px solid var(--w);background:transparent;color:var(--w);cursor:pointer;display:grid;place-items:center;transition:background .15s,color .15s}
+.pbtn svg{width:26px;height:26px;fill:currentColor}
+.pbtn:hover{background:#1a1a1a}
+.pbtn.on{background:var(--w);color:#000}
+.pbtn:focus-visible{outline:2px solid var(--w);outline-offset:3px}
+.lb2{margin-top:22px!important}
+.bsel .gname{min-width:7em}.bsel button{font-size:22px;font-family:"Space Grotesk",sans-serif}.bsel .gname .en:first-child{font-size:20px}
+.bdrag{cursor:ns-resize;touch-action:none;position:relative;border-radius:12px;padding:4px 0}
+.bdrag::before,.bdrag::after{content:"";position:absolute;left:50%;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;transform:translateX(-50%);opacity:.35}
+.bdrag::before{top:-3px;border-bottom:4px solid var(--w)}.bdrag::after{bottom:-3px;border-top:4px solid var(--w)}
+.bdrag.drag{background:#1a1a1a}.bdrag.drag::before,.bdrag.drag::after{opacity:1}
+.bdrag:focus-visible{outline:2px solid var(--w);outline-offset:2px}
+.cats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:520px;padding:0 16px}
+.cats button{height:36px;padding:0 12px;border-radius:18px;border:1px solid #444;background:transparent;color:var(--w);font:inherit;font-size:13px;cursor:pointer}
+.cats button[aria-selected=true]{background:var(--w);color:#000;border-color:var(--w);font-weight:700}
+.scls{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px;padding:0 16px}
+.scls[hidden]{display:none}
+.scls button{height:32px;padding:0 10px;border-radius:16px;border:1px solid #333;background:transparent;color:var(--sub);font:inherit;font-size:12px;cursor:pointer}
+.scls button[aria-pressed=true]{border-color:var(--w);color:var(--w)}
+.cdesc{margin:8px 0 0;font-size:12px;color:var(--sub);text-align:center;padding:0 16px}
+.chd{cursor:pointer;user-select:none;-webkit-user-select:none}
+.chd:active{border-color:#777}
+.chd .tg{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:4px}
+.chd .tg b{font-weight:500;font-size:10px;line-height:1.2;padding:2px 4px;border-radius:5px;background:#1d1d1d;color:#bbb}
+.chd .tg b.cur{background:#3a3a3a;color:#fff}
+.chd.on .tg b{background:#ddd;color:#222}.chd.on .tg b.cur{background:#bbb}
+.chd.pop{animation:pp .18s ease-out}@keyframes pp{50%{transform:scale(1.05)}}
+.rsrow{display:flex;justify-content:center;margin-top:12px}
+.rs{height:36px;padding:0 14px;border-radius:18px;border:1px solid #333;background:transparent;color:var(--sub);font:inherit;font-size:13px;cursor:pointer}
+.rs:disabled{opacity:.35;cursor:default}
+.gbtn{display:flex!important;align-items:center!important;justify-content:center;gap:8px;min-width:9.5em;width:auto!important;height:40px!important;border-radius:20px!important;padding:0 10px;font:inherit;font-size:15px!important;font-weight:700;color:var(--w);background:transparent;border:0;cursor:pointer}
+.gbtn:hover{background:transparent!important}.gbtn::after{content:"";width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--sub);margin-left:2px;align-self:center}
+.gbtn[aria-expanded=true]::after{transform:rotate(180deg)}
+.glist{margin-top:12px;width:min(360px,calc(100vw - 32px));border:1px solid #444;border-radius:14px;padding:6px;display:flex;flex-direction:column;animation:fd .15s ease-out}
+.glist[hidden]{display:none}
+.glist button{display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--w);font:inherit;font-size:15px;cursor:pointer;text-align:left}
+.glist button:hover{background:#1a1a1a}
+.glist button span{font-size:12px;color:var(--sub);font-family:"Space Grotesk",sans-serif}
+.glist button[aria-current=true]{background:var(--w);color:#000}
+.glist button[aria-current=true] span{color:#555}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="mark" role="img" aria-label="Chord Tap"><i></i><i></i><i></i></span></header>
+<main>
+  <h1>ジャンル</h1>
+  <div class="gsel" role="group" aria-label="ジャンル">
+    <button id="gprev" aria-label="前のジャンル">‹</button>
+    <button class="gname gbtn" id="gname" aria-live="polite" aria-expanded="false" aria-controls="glist" aria-label="ジャンル一覧を開く"></button>
+    <button id="gnext" aria-label="次のジャンル">›</button>
+  </div>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <div class="glist" id="glist" hidden></div>
+  <h1 class="lb2">テンポ</h1>
+  <div class="gsel bsel" role="group" aria-label="テンポ">
+    <button id="bdown" aria-label="テンポを下げる">−</button>
+    <div class="gname bdrag" id="bdrag" role="slider" tabindex="0" aria-label="テンポ（上下にドラッグで変更）" aria-valuemin="50" aria-valuemax="200"><span class="en" id="bval">88</span><span class="ct en">BPM</span></div>
+    <button id="bup" aria-label="テンポを上げる">+</button>
+  </div>
+  <h1 class="lb2">タップで変える</h1>
+  <div class="cats" id="cats" role="tablist" aria-label="変化のカテゴリ"></div>
+  <p class="cdesc" id="cdesc"></p>
+  <div class="scls" id="scls" hidden></div>
+  <div class="row"><ul class="prog" id="prog" aria-label="コード進行（横スワイプで切り替え）" tabindex="0"></ul><div class="pinfo"><span class="en" id="pcount"></span><span class="hint" id="phint">← スワイプで切り替え →</span></div></div>
+  <div class="rsrow"><button class="rs" id="reset">この進行を元に戻す</button></div>
+  <div class="ps"><button class="pbtn" id="play" aria-label="再生"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button></div>
+</main>
+<script>
+{
+const G=[["pop","J-POP",21],["rk","洋楽・ロック",12],["jz","ジャズ・ソウル",22],["hh","ヒップホップ・R&B",12],["ed","EDM・ダンス",5],["cl","クラシック",13],["fm","映画・ゲーム",4]];
+let k=0;try{const g=localStorage.getItem("ct-genre");const f=G.findIndex(x=>x[0]===g);if(f>=0)k=f}catch(e){}
+const P=[{"n":"王道進行","g":"pop","t":"J-POPのサビ定番","d":"サブドミナントから始まり、切なさと高揚感が同居する。サビの頭で非常によく使われる。","c":[[5,"M7",4],[7,"7",4],[4,"m7",4],[9,"m",4]]},{"n":"小室進行","g":"pop","t":"90年代ダンスポップ","d":"マイナーの6度から始まる疾走感のある循環。終わりなく繰り返せる。","c":[[9,"m",4],[5,"",4],[7,"",4],[0,"",4]]},{"n":"カノン進行","g":"pop","t":"バロック由来","d":"ベースが順に下降していく安定感のある進行。バラードや卒業ソングの定番。","c":[[0,"",2],[7,"",2],[9,"m",2],[4,"m",2],[5,"",2],[0,"",2],[5,"",2],[7,"",2]]},{"n":"サブドミナントマイナー","g":"pop","t":"オルタナ／バラード","d":"IV のあとに iv（マイナー）を置くことで、一瞬だけ切なく陰る。","c":[[0,"",4],[4,"",4],[5,"",4],[5,"m",4]]},{"n":"ラインクリシェ","g":"pop","t":"映画音楽・歌謡曲","d":"コードは同じまま、内声だけが半音ずつ下がっていく。ドラマチックな導入に。","c":[[9,"m",4],[9,"mM7",4],[9,"m7",4],[9,"m6",4]]},{"n":"ツーファイブ・スリーシックス","g":"pop","t":"J-POPのBメロ","d":"IIm7–V7で解決すると見せかけて IIIm7–VIm7 へ逃げる。サビ前の溜めや、切ないBメロでよく使われる。","c":[[2,"m7",4],[7,"7",4],[4,"m7",4],[9,"m7",4]]},{"n":"ドッペルドミナント","g":"pop","t":"ポップ／ロック","d":"II をメジャー（II7）にすると、V のさらに手前のドミナントになり、明るく前へ押し出す力が生まれる。","c":[[0,"",4],[2,"7",4],[5,"",4],[0,"",4]]},{"n":"メジャークリシェ","g":"pop","t":"ミュージカル／昭和歌謡","d":"I のまま5度の音だけが半音ずつ上がる（5→♯5→6→♭7）。わくわくした導入に。","c":[[0,"",4],[0,"aug",4],[0,"6",4],[0,"7",4]]},{"n":"4561進行","g":"pop","t":"J-POPのサビ","d":"IV→V→I と明るく解決したあと、VIm で余韻を残す。終わりきらず次へつながる、物語の続きを感じさせる進行。","c":[[5,"",4],[7,"",4],[0,"",4],[9,"m",4]]},{"n":"3456進行","g":"pop","t":"J-POP／ロック","d":"IIIm から1段ずつ上っていき VIm に着く。ベースが階段状に上がる勢いがあり、バンド系の曲でよく聴く形。","c":[[4,"m",4],[5,"",4],[7,"",4],[9,"m",4]]},{"n":"王道進行（完全形）","g":"pop","t":"J-POP／アニソン","d":"王道進行のあとに IIm7–V7–I を続けて最後に解決させる。サビをきっちり締めたいときの形。","c":[[5,"M7",4],[7,"7",4],[4,"m7",4],[9,"m7",4],[2,"m7",4],[7,"7",4],[0,"",8]]},{"n":"王道進行（III7版）","g":"pop","t":"J-POP／アニソン","d":"王道進行の IIIm を III7 に変え、VIm へ向かう引力を強めた形。より切なく、ドラマチックに響く。","c":[[5,"M7",4],[7,"7",4],[4,"7",4],[9,"m7",4]]},{"n":"王道進行（ベース固定）","g":"pop","t":"J-POP／ゲーム音楽","d":"2つ目の V のベースを IV のまま残す（V/IV）。浮いたような緊張感が出て、透明感のある響きになる。","c":[[5,"M7",4],[7,"",4,5],[4,"m7",4],[9,"m7",4]]},{"n":"J-POP定番（セカンダリードミナント）","g":"pop","t":"J-POPのAメロ","d":"I→III7→VIm とドミナントで VIm を導き、I7/♭VII を経由して IV へ。ベースが半音で滑らかに下がる。","c":[[0,"",4],[4,"7",4],[9,"m",4],[0,"7",4,10],[5,"",4],[7,"",4],[0,"",8]]},{"n":"カノン進行（ベース下降版）","g":"pop","t":"J-POPバラード","d":"カノン進行に分数コードを使い、ベースを1音ずつ下げていく。卒業ソングやウェディングでおなじみの響き。","c":[[0,"",2],[7,"",2,11],[9,"m",2],[4,"m",2,7],[5,"",2],[0,"",2,4],[2,"m7",2],[7,"",2]]},{"n":"50s進行（ドゥーワップ）","g":"pop","t":"オールディーズ","d":"I→VIm→IV→V。50〜60年代のドゥーワップやバラードの定番で、ノスタルジックで温かい。","c":[[0,"",4],[9,"m",4],[5,"",4],[7,"",4]]},{"n":"スリーコード（1451）","g":"pop","t":"フォーク／童謡","d":"I・IV・V の3つだけで完結する、最もシンプルで力強い進行。","c":[[0,"",4],[5,"",4],[7,"",4],[0,"",4]]},{"n":"IV/V で解決","g":"pop","t":"ポップス／AOR","d":"V の代わりに IV/V（ベースだけ V）を使うと、ドミナントの角が取れた柔らかい解決になる。","c":[[2,"m7",4],[5,"",4,7],[0,"M7",8]]},{"n":"サブドミナントマイナー終止","g":"pop","t":"バラード","d":"IV△7 から IVm6 に変えて I へ。一瞬だけ曇り、ほっとするような解決になる。","c":[[5,"M7",4],[5,"m6",4],[0,"M7",8]]},{"n":"VI7 経由の1625","g":"pop","t":"ポップス／シティポップ","d":"1625の VIm を VI7 にして IIm への引力を強めた形。明るく弾む。","c":[[0,"M7",4],[9,"7",4],[2,"m7",4],[7,"7",4]]},{"n":"アニソン疾走","g":"pop","t":"アニソン／ボカロ","d":"小室進行の最後を III7 に変え、VIm へ強く引き戻す。止まらずに駆け抜ける感じ。","c":[[9,"m",4],[5,"",4],[7,"",4],[4,"7",4]]},{"n":"1564進行","g":"rk","t":"洋楽ヒットの定番","d":"明るく開放的。ループさせてもまったく飽きにくい、世界中のポップスで使われる形。","c":[[0,"",4],[7,"",4],[9,"m",4],[5,"",4]]},{"n":"12小節ブルース","g":"rk","t":"ブルース／ロックンロール","d":"すべてセブンスの3コードで構成される定型。12小節でひと回り。","c":[[0,"7",4],[0,"7",4],[0,"7",4],[0,"7",4],[5,"7",4],[5,"7",4],[0,"7",4],[0,"7",4],[7,"7",4],[5,"7",4],[0,"7",4],[7,"7",4]]},{"n":"ミクソリディアン","g":"rk","t":"ロック／アンセム","d":"♭VII を挟むことで、明るさの中に骨太な土っぽさが出る。","c":[[0,"",4],[10,"",4],[5,"",4],[0,"",4]]},{"n":"ロック下降","g":"rk","t":"ロック／ブルースロック","d":"I から ♭VII→♭VI→V とベースが下がっていく、骨太で少し不穏なロック定番。","c":[[0,"",4],[10,"",4],[8,"",4],[7,"",4]]},{"n":"ベースライン下降","g":"rk","t":"ロック／フォーク","d":"I から ベースだけ VII→VI→V と下がっていく。ギターで弾くと気持ちいい、物悲しい下降。","c":[[0,"",4],[0,"",4,11],[9,"m",4],[9,"m",4,7],[5,"",8]]},{"n":"8小節ブルース","g":"rk","t":"ブルース","d":"12小節ブルースを8小節に縮めた形。テンポよく回る。","c":[[0,"7",4],[7,"7",4],[5,"7",4],[5,"7",4],[0,"7",4],[7,"7",4],[0,"7",4],[7,"7",4]]},{"n":"I–IV–♭VII–IV","g":"rk","t":"クラシックロック","d":"♭VII を使ったミクソリディアンの往復。ギターリフの定番。","c":[[0,"",4],[5,"",4],[10,"",4],[5,"",4]]},{"n":"I–♭VII–♭VI–♭VII","g":"rk","t":"ロック／アンセム","d":"♭VII と ♭VI を行き来する、骨太でスケールの大きい進行。","c":[[0,"",4],[10,"",4],[8,"",4],[10,"",4]]},{"n":"I–IV–V–IV（ガレージ）","g":"rk","t":"ガレージ／ロックンロール","d":"I・IV・V を往復するだけのリフ向け進行。荒っぽく弾くほど映える。","c":[[0,"",4],[5,"",4],[7,"",4],[5,"",4]]},{"n":"V–IV–I ターンアラウンド","g":"rk","t":"ブルース／カントリー","d":"V から IV に下がって I に戻る、ブルース由来の逆向きの解決。","c":[[7,"",4],[5,"",4],[0,"",8]]},{"n":"半音下降 5–6（I–V–♭VII–IV）","g":"rk","t":"60年代ロック","d":"I→V→♭VII→IV。内声が半音ずつ下がる、サイケデリックな時代の響き。","c":[[0,"",4],[7,"",4],[10,"",4],[5,"",4]]},{"n":"パワーコード・パンク","g":"rk","t":"パンク／グランジ","d":"3度を抜いたパワーコードで I→♭III→IV→I。明るくも暗くもない、歪みギター向けの響き。","c":[[0,"5",4],[3,"5",4],[5,"5",4],[0,"5",4]]},{"n":"丸サ進行","g":"jz","t":"シティポップ／ネオソウル","d":"IV△7からセカンダリードミナントを経てvi7へ。おしゃれで浮遊感のある響き。","c":[[5,"M7",4],[4,"7",4],[9,"m7",4],[7,"m7",2],[0,"7",2]]},{"n":"ツーファイブワン","g":"jz","t":"ジャズの基本","d":"ii–V–I はジャズの文法そのもの。解決の気持ちよさを確かめるのに最適。","c":[[2,"m7",4],[7,"7",4],[0,"M7",8]]},{"n":"イチロクニーゴー","g":"jz","t":"50年代〜スタンダード","d":"I–vi–ii–V の循環。オールディーズからジャズのイントロまで幅広い。","c":[[0,"M7",4],[9,"m7",4],[2,"m7",4],[7,"7",4]]},{"n":"逆循環","g":"jz","t":"ジャズ／ファンク","d":"iii から始めて ii–V へ流れる。トニックを避けて浮いたまま回り続ける。","c":[[4,"m7",4],[9,"m7",4],[2,"m7",4],[7,"7",4]]},{"n":"ラグタイム進行","g":"jz","t":"ラグタイム／スウィング","d":"III7→VI7→II7→V7 とセブンスが5度ずつ連鎖して I に帰ってくる。古き良きジャズの軽快さ。","c":[[4,"7",4],[9,"7",4],[2,"7",4],[7,"7",4]]},{"n":"裏コード（トライトーン代理）","g":"jz","t":"ジャズ／ネオソウル","d":"V7 の代わりに半音上の ♭II7 を使い、ベースが半音で滑らかに I へ着地する。","c":[[2,"m7",4],[1,"7",4],[0,"M7",8]]},{"n":"ゴスペル下降","g":"jz","t":"ゴスペル／R&B","d":"IV△7 から IVm6 で陰り、セカンダリードミナントを経て解決する。教会音楽やバラードの感動的な流れ。","c":[[5,"M7",4],[5,"m6",4],[4,"m7",4],[9,"7b9",4],[2,"m7",4],[7,"7sus4",2],[7,"7",2],[0,"M7",8]]},{"n":"ディミニッシュ経過","g":"jz","t":"ジャズ／歌謡曲","d":"I と IIm7 の間に ♯Idim7 を挟み、ベースを半音で上らせる。おしゃれで滑らかなつなぎ。","c":[[0,"M7",4],[1,"dim7",4],[2,"m7",4],[7,"7",4]]},{"n":"バックドア進行","g":"jz","t":"ジャズ／ソウル","d":"V7 の代わりに IVm7→♭VII7 を使って裏口から I に入る。温かく、ほろ苦い解決。","c":[[5,"m7",4],[10,"7",4],[0,"M7",8]]},{"n":"サークル進行（6251）","g":"jz","t":"ジャズスタンダード","d":"VIm7→IIm7→V7→I△7 と5度ずつ進む、ジャズの基本の循環。","c":[[9,"m7",4],[2,"m7",4],[7,"7",4],[0,"M7",4]]},{"n":"リズム・チェンジ（Aセクション）","g":"jz","t":"ビバップ","d":"ビバップで定番の8小節。2拍ずつコードが変わり、アドリブの練習にも使われる。","c":[[0,"M7",2],[9,"7",2],[2,"m7",2],[7,"7",2],[4,"m7",2],[9,"7",2],[2,"m7",2],[7,"7",2],[0,"M7",2],[0,"7",2],[5,"M7",2],[5,"m6",2],[4,"m7",2],[9,"7",2],[2,"m7",2],[7,"7",2]]},{"n":"コルトレーン・チェンジ","g":"jz","t":"モダンジャズ","d":"長3度ずつ離れた3つの調をドミナントでつないでいく。目まぐるしく転調する難所の響き。","c":[[0,"M7",4],[3,"7",4],[8,"M7",4],[11,"7",4],[4,"M7",4],[7,"7",4],[0,"M7",8]]},{"n":"マイナー・ツーファイブ","g":"jz","t":"ジャズ／ボサノバ","d":"m7♭5→7(♭9)→m7。短調のツーファイブで、哀愁のある解決になる。","c":[[11,"m7b5",4],[4,"7b9",4],[9,"m7",8]]},{"n":"モンゴメリー・ワード・ブリッジ","g":"jz","t":"スタンダード","d":"I→IV→IIm→V。スタンダード曲のサビ（ブリッジ）で使われる形。","c":[[0,"M7",4],[5,"M7",4],[2,"m7",4],[7,"7",4]]},{"n":"♭III+ によるドミナント代理","g":"jz","t":"ジャズ","d":"V の代わりに ♭IIIaug を使う。V7 と共通音が多く、ひねりのある解決になる。","c":[[2,"m7",4],[3,"aug",4],[0,"M7",8]]},{"n":"♯IVdim7–V–I","g":"jz","t":"ラグタイム","d":"V の手前に ♯IVdim7 を挟み、ベースを半音で V へ押し上げる。","c":[[6,"dim7",4],[7,"7",4],[0,"",8]]},{"n":"ストンプ進行","g":"jz","t":"初期ジャズ","d":"IV7→♯IVdim7→I7/V→I7。ベースが半音でぐいぐい上がる、跳ねるような進行。","c":[[5,"7",4],[6,"dim7",4],[0,"7",4,7],[0,"7",4]]},{"n":"モーダル（m11 半音移動）","g":"jz","t":"モードジャズ","d":"m11 のまま半音上に平行移動するだけ。機能和声から離れた、クールで浮いた響き。","c":[[2,"m11",8],[3,"m11",8]]},{"n":"5度圏（枯葉型）","g":"jz","t":"スタンダード","d":"IIm7→V7→I△7→IV△7→VIIm7♭5→III7→VIm。ダイアトニックを5度ずつ巡る、ジャズの定番。","c":[[2,"m7",4],[7,"7",4],[0,"M7",4],[5,"M7",4],[11,"m7b5",4],[4,"7",4],[9,"m7",8]]},{"n":"ボサノバ風","g":"jz","t":"ボサノバ","d":"I△7 から II7（ドッペルドミナント）、IIm7 と裏コードの ♭II7 を経て戻る。軽やかで洗練された響き。","c":[[0,"M7",8],[2,"7",8],[2,"m7",4],[1,"7",4],[0,"M7",8]]},{"n":"ゴスペル・パッシング","g":"jz","t":"ゴスペル","d":"I7/III や ♯IVdim7 を挟み、ベースを半音で上下させる。教会オルガンが似合う濃い進行。","c":[[0,"",2],[0,"7",2,4],[5,"",2],[6,"dim7",2],[0,"",2,7],[9,"7",2],[2,"m7",2],[7,"7",2]]},{"n":"ネオソウル IV–IVm","g":"jz","t":"ネオソウル／R&B","d":"IV△7→IVm7→IIIm7→VI7(♭9)。メジャーからマイナーへ落ちる陰りが色っぽい。","c":[[5,"M7",4],[5,"m7",4],[4,"m7",4],[9,"7b9",4]]},{"n":"ブーンバップ・マイナーループ","g":"hh","t":"ヒップホップ／90年代NY","d":"マイナー7thとメジャー7thを行き来する2コードのループ。ジャズのサンプルを敷いたような質感で、80〜95 BPMのブーンバップと合わせるのが定番。","c":[[9,"m9",4],[5,"M7",4]]},{"n":"ドリアン・ヴァンプ","g":"hh","t":"ヒップホップ／ファンク","d":"マイナーの i から IV9（ドリアンの明るい4度）へ。2つのコードだけでグルーヴがずっと続き、ラップを乗せやすい。","c":[[9,"m9",4],[2,"9",4]]},{"n":"ローファイ 2-5-1-6","g":"hh","t":"Lo-fi ヒップホップ","d":"9thのテンションを足したツーファイブで、柔らかく浮遊感がある。パッドやエレピとゆったりした70〜85 BPMのビートで。","c":[[2,"m9",4],[7,"9",4],[0,"M9",4],[9,"m9",4]]},{"n":"ローファイ下降","g":"hh","t":"Lo-fi／チル","d":"ダイアトニックの7thコードを順番に下っていくだけのシンプルな形。ノスタルジックで、勉強用BGMによくある雰囲気になる。","c":[[5,"M9",4],[4,"m7",4],[2,"m9",4],[0,"M9",4]]},{"n":"トラップ・フリジアン","g":"hh","t":"トラップ／ダーク","d":"マイナーの i から半音上の♭IIへ。不穏で張りつめた響きになる。ハーフタイムのトラップ（130〜150 BPM）とよく合う。","c":[[9,"m",4],[10,"",4],[9,"m",4],[9,"m",4]]},{"n":"エモラップ上昇","g":"hh","t":"エモラップ／メロディック","d":"♭VI→♭VII→i と、マイナーの主音に向かって上がっていく進行。切なさと高揚が両方あり、メロディックなラップの定番。","c":[[5,"",4],[7,"",4],[9,"m",4],[9,"m",4]]},{"n":"Gファンク・ヴァンプ","g":"hh","t":"ウェストコースト","d":"IIm9 と V9 を行き来するだけのゆるいループ。シンセのリードを乗せると90年代西海岸の雰囲気になる。","c":[[2,"m9",4],[7,"9",4]]},{"n":"UKドリル","g":"hh","t":"ドリル／ダーク","d":"マイナーの i→♭VI→v。ドミナントを短調のまま使うので解決せず、冷たく張りつめた空気が続く。140 BPM前後で。","c":[[9,"m",4],[5,"",4],[4,"m",8]]},{"n":"ネオソウル平行移動","g":"hh","t":"ネオソウル／ジャズホップ","d":"同じ形の m9 コードを全音ずつ平行移動させる。機能より響きの色で聴かせる、浮遊感のあるループ。","c":[[2,"m9",4],[4,"m9",4]]},{"n":"ハーモニックマイナー・トラップ","g":"hh","t":"トラップ／ダーク","d":"マイナーの i から V7(♭9) へ。和声的短音階の増2度が中東風の妖しさを生む。ダークベルと相性がいい。","c":[[9,"m",4],[9,"m",4],[5,"",4],[4,"7b9",4]]},{"n":"R&B スロウジャム","g":"hh","t":"R&B バラード","d":"9th や 13th を重ねた 1-6-2-5。90年代R&Bのような甘い響き。","c":[[0,"M9",4],[9,"m9",4],[2,"m9",4],[7,"13",4]]},{"n":"マイナー i–iv","g":"hh","t":"トラップ／ドリル","d":"i と iv を行き来するだけの、暗く重たい2コードループ。","c":[[9,"m",4],[2,"m",4]]},{"n":"6415進行","g":"ed","t":"EDM／トランス／ポップ","d":"VIm→IV→I→V。マイナーから始まるので壮大で切ない。EDMやエピックなポップの定番。","c":[[9,"m",4],[5,"",4],[0,"",4],[7,"",4]]},{"n":"ディープハウス","g":"ed","t":"ディープハウス","d":"m9 や △9 のスタブを刻むと深くて柔らかいハウスになる。弾き方は「4分刻み」がおすすめ。","c":[[2,"m9",4],[0,"M9",4],[9,"m9",8]]},{"n":"ディスコ 2コード","g":"ed","t":"ディスコ／フレンチハウス","d":"I△7 と IIm7 の往復。ループさせるとフィルターハウスのような高揚感が出る。","c":[[0,"M7",4],[2,"m7",4]]},{"n":"フューチャーベース","g":"ed","t":"フューチャーベース","d":"王道進行を9thで厚くした形。キラキラしたシンセで鳴らす、エモーショナルな響き。","c":[[5,"M9",4],[7,"add9",4],[4,"m7",4],[9,"m9",4]]},{"n":"EDM マイナー2コード","g":"ed","t":"ダブステップ／EDM","d":"i と ♭VI だけのドロップ向けループ。重低音を乗せる前提の、シンプルで強い形。","c":[[9,"m",4],[5,"",4]]},{"n":"アンダルシア進行","g":"cl","t":"フラメンコ風マイナー","d":"マイナーキーで下降していき、最後のメジャーコードで緊張感が生まれる。","c":[[9,"m",4],[7,"",4],[5,"",4],[4,"",4]]},{"n":"全終止（カデンツ）","g":"cl","t":"古典派","d":"I→IV→I/V（6/4）→V7→I。クラシックの曲の終わりを告げる、最も典型的な終止。","c":[[0,"",4],[5,"",4],[0,"",4,7],[7,"7",4],[0,"",8]]},{"n":"偽終止","g":"cl","t":"古典派","d":"V7 から I に行くと見せかけて VIm に逃げる。肩透かしのような、続きを感じさせる終止。","c":[[0,"",4],[5,"",4],[7,"7",4],[9,"m",8]]},{"n":"変終止（アーメン終止）","g":"cl","t":"賛美歌","d":"IV から I への穏やかな終止。賛美歌の最後の「アーメン」でよく使われる。","c":[[0,"",4],[5,"",4],[0,"",8]]},{"n":"フリギア終止","g":"cl","t":"バロック","d":"短調で、IVm/♭VI から V へ半音で下降して止まる。問いかけるような半終止。","c":[[2,"m",4,5],[4,"",8]]},{"n":"ナポリの六","g":"cl","t":"古典派／ロマン派","d":"短調で、半音上の ♭II を第1転回形で使ってからドミナントへ。悲劇的で劇的な響き。","c":[[9,"m",4],[10,"",4,2],[4,"7",4],[9,"m",4]]},{"n":"ピカルディの3度","g":"cl","t":"バロック","d":"短調の曲の最後の和音だけを長三和音にする。暗い流れの最後に光が差すような終止。","c":[[9,"m",4],[2,"m",4],[4,"7",4],[9,"",8]]},{"n":"フォリア","g":"cl","t":"ルネサンス／バロック","d":"多くの作曲家が変奏曲にした古い舞曲の和声。短調の i–V–i–♭VII–♭III–♭VII–i–V。","c":[[9,"m",4],[4,"",4],[9,"m",4],[7,"",4],[0,"",4],[7,"",4],[9,"m",4],[4,"",4]]},{"n":"パッサメッツォ・アンティコ","g":"cl","t":"ルネサンス","d":"16世紀イタリアの舞曲の和声パターン（短調）。フォリアの先祖のような形。","c":[[9,"m",4],[7,"",4],[9,"m",4],[4,"",4],[0,"",4],[7,"",4],[9,"m",2],[4,"",2],[9,"m",4]]},{"n":"パッサメッツォ・モデルノ","g":"cl","t":"ルネサンス","d":"アンティコの長調版。I–IV–I–V を繰り返す、素朴で明るい舞曲の和声。","c":[[0,"",4],[5,"",4],[0,"",4],[7,"",4],[0,"",4],[5,"",4],[0,"",2],[7,"",2],[0,"",4]]},{"n":"ロマネスカ","g":"cl","t":"ルネサンス","d":"♭III→♭VII→i→V（短調）。ルネサンス期の旋律の土台に使われた進行。","c":[[0,"",4],[7,"",4],[9,"m",4],[4,"",4]]},{"n":"ラメント・ベース","g":"cl","t":"バロック","d":"ベースが半音ずつ下がっていく「嘆き」の定型。オペラの悲しい場面で使われてきた。","c":[[9,"m",2],[4,"",2,8],[9,"m",2,7],[2,"",2,6],[2,"m",2,5],[4,"",4]]},{"n":"ダイアトニック5度圏","g":"cl","t":"バロック","d":"I→IV→VIIm7♭5→IIIm→VIm→IIm→V→I と、音階上の和音を5度ずつすべて巡る。","c":[[0,"M7",2],[5,"M7",2],[11,"m7b5",2],[4,"m7",2],[9,"m7",2],[2,"m7",2],[7,"7",2],[0,"M7",2]]},{"n":"マリオ・ケーデンス","g":"fm","t":"ゲーム音楽／ロック","d":"♭VI→♭VII→I と同主短調から借りたコードで主音に戻る。勝利のファンファーレのような高揚感がある。","c":[[0,"",4],[8,"",4],[10,"",4],[0,"",4]]},{"n":"クロマチック・メディアント","g":"fm","t":"映画音楽／SF","d":"I→♭VI→I→III。長3度離れた長三和音どうしをつなぎ、壮大で神秘的な響きになる。","c":[[0,"",4],[8,"",4],[0,"",4],[4,"",4]]},{"n":"リディアンの浮遊","g":"fm","t":"ファンタジー映画","d":"I△7 と II/I（ベースは I のまま）を往復する。♯4の音が夢のような浮遊感を生む。","c":[[0,"M7",4],[2,"",4,0]]},{"n":"マイナー・メディアント（ダーク）","g":"fm","t":"ホラー／悪役テーマ","d":"マイナーの i から長3度下のマイナー（♭vi）へ。不気味で、悪役が出てきそうな響き。","c":[[9,"m",4],[5,"m",4]]}];
+const RN=["I","bII","II","bIII","III","IV","#IV","V","bVI","VI","bVII","VII"],RS={1:"#I",3:"#II",6:"#IV",8:"#V",10:"#VI"};
+const QS={"":"",m:"m","7":"7",M7:"maj7",m7:"m7",m6:"m6",mM7:"mMaj7",m9:"m9",M9:"maj9","9":"9",dim:"dim",m7b5:"m7b5",dim7:"dim7",sus4:"sus4","7sus4":"7sus4",aug:"aug","6":"6",add9:"add9","7b9":"7b9","5":"5",m11:"m11","13":"13"};
+const lab=c=>((/dim/.test(c[1])&&RS[c[0]])||RN[c[0]])+(QS[c[1]]??c[1])+(c.length>3?"/"+RN[c[3]]:"");
+const SH=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],DO=["ド","ド#","レ","レ#","ミ","ファ","ファ#","ソ","ソ#","ラ","ラ#","シ"];
+const QN={"":[0,4,7],m:[0,3,7],"7":[0,4,7,10],M7:[0,4,7,11],m7:[0,3,7,10],m6:[0,3,7,9],mM7:[0,3,7,11],m9:[0,3,7,10,14],M9:[0,4,7,11,14],"9":[0,4,7,10,14],dim:[0,3,6],m7b5:[0,3,6,10],dim7:[0,3,6,9],sus4:[0,5,7],"7sus4":[0,5,7,10],aug:[0,4,8],"6":[0,4,7,9],add9:[0,4,7,14],"7b9":[0,4,7,10,13],"5":[0,7],m11:[0,3,7,10,14,17],"13":[0,4,10,14,21]};
+const fl=c=>SH[c[0]%12]+(QS[c[1]]??c[1])+(c.length>3?"/"+SH[c[3]%12]:"");
+const solf=c=>{const t=[...new Set(QN[c[1]].map(x=>(c[0]+x)%12))].map(pc=>DO[pc]).join("・");return c.length>3?t+" / "+DO[c[3]%12]:t};
+const boxIn=(x,j)=>{const B=build(x,j),nn=naming(B.h),V=vState(x,j),ct=V.all?` ${V.all}/${flatAll(x,j).length}`:"",tg=B.tags.map(t=>`<b class="${t.cat===CUR||V.all?"cur":""}">${esc((CAT.find(c=>c[0]===t.cat)||[,""])[1]+"："+t.lb)}${ct}</b>`).join("");
+ return`<span class="cn">${esc(nn.fl)}</span><span class="cd">${esc(nn.lab)}</span><span class="cs">${esc(solfH(B.h))}</span>${tg?`<span class="tg">${tg}</span>`:""}`};
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+let selP=null,SP={};try{SP=JSON.parse(localStorage.getItem("ct-progs")||"{}")||{}}catch(e){}
+const pr=document.getElementById("prog");
+let list=[];
+function drawP(){list=P.filter(x=>x.g===G[k][0]);selP=SP[G[k][0]];pr.innerHTML=list.map(x=>`<li><span class="pn">${esc(x.n)}</span><div class="chs">${x.c.map((c,j)=>`<div class="chd" data-j="${j}">${boxIn(x,j)}</div>`).join("")}</div></li>`).join("");
+ pr.classList.remove("fade");void pr.offsetWidth;pr.classList.add("fade");
+ const idx=0;selP=null;pr.style.scrollBehavior="auto";pr.scrollLeft=0;pr.style.scrollBehavior="";setIdx(idx)}
+function setIdx(i){if(!list[i])return;setTimeout(()=>typeof updReset==="function"&&updReset(),0);const ch=list[i].n!==selP;if(ch&&Object.keys(VAR).length){VAR={};setTimeout(()=>typeof redrawAll==="function"&&redrawAll(),0)}document.getElementById("pcount").textContent=`${i+1} / ${list.length}`;
+ const hn=document.getElementById("phint"),nx=G[(k+1)%G.length][1],pv=G[(k-1+G.length)%G.length][1];hn.textContent=i===list.length-1?`← スワイプで次のジャンル「${nx}」へ`:i===0?`前のジャンル「${pv}」へは → にスワイプ`:"← スワイプで切り替え →";selP=list[i].n;SP[G[k][0]]=selP;try{localStorage.setItem("ct-progs",JSON.stringify(SP))}catch(e){}if(ch&&playing)start()}
+function edgeGo(d){const ng=G[(k+d+G.length)%G.length][0],l2=P.filter(x=>x.g===ng);SP[ng]=(d>0?l2[0]:l2[l2.length-1]).n;go(d)}
+let sx=null,si=0;
+pr.addEventListener("pointerdown",e=>{sx=e.clientX;si=Math.round(pr.scrollLeft/pr.clientWidth)});
+pr.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;si=Math.round(pr.scrollLeft/pr.clientWidth)},{passive:true});
+const endSw=x=>{if(sx==null)return;const dx=x-sx;sx=null;if(Math.abs(dx)<40)return;if(dx<0&&si===list.length-1)edgeGo(1);else if(dx>0&&si===0)edgeGo(-1)};
+pr.addEventListener("touchend",e=>endSw(e.changedTouches[0].clientX));
+pr.addEventListener("pointerup",e=>{if(e.pointerType==="mouse")endSw(e.clientX)});
+let st;pr.addEventListener("scroll",()=>{clearTimeout(st);st=setTimeout(()=>setIdx(Math.round(pr.scrollLeft/pr.clientWidth)),80)});
+window.addEventListener("resize",()=>{const i=Math.max(0,list.findIndex(x=>x.n===selP));pr.scrollLeft=i*pr.clientWidth});
+pr.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();e.stopPropagation();const cur=Math.round(pr.scrollLeft/pr.clientWidth),dd=e.key==="ArrowRight"?1:-1;if(cur+dd>=list.length){edgeGo(1);return}if(cur+dd<0){edgeGo(-1);return}const i=cur+dd;pr.scrollTo({left:Math.max(0,Math.min(list.length-1,i))*pr.clientWidth,behavior:"smooth"})}});
+/* ===== variation engine ===== */
+const CAT=[["all","すべて","移動・テンション・置き換え・代理・ベース・転回・ボイシング・動き・弾き方を1つずつ順番に"],["mov","移動","音階の中で和音ごと1段ずつ上がる（ドミソ→レファラ→ミソシ…）"],["ten","テンション","9th・13th などの色を足す"],["rep","置き換え","sus・長短・aug・パワーコードなど"],["sub","代理","同じ役割・借用・裏コード・ネガティブ・メディアント"],["bas","ベース","転回ベース・ペダル・次のルート"],["inv","転回","和音の積み方を上下に回す"],["voi","ボイシング","オープン・ドロップ・ルートレス・4度積みなど"],["mot","動き","クリシェ・sus解決・アプローチ・6thディミニッシュ"],["sty","弾き方","ロール・アルペジオ・チャールストンなど"]];
+let CUR="mov";try{const c=localStorage.getItem("ct-cat3");if(CAT.some(x=>x[0]===c))CUR=c}catch(e){}
+let VAR={};try{localStorage.removeItem("ct-var")}catch(e){}
+const saveV=()=>{try{localStorage.setItem("ct-var",JSON.stringify(VAR))}catch(e){}};
+const uq=a=>[...new Set(a)];
+const srt=a=>a.slice().sort((x,y)=>x-y);
+const md=x=>((x%12)+12)%12;
+const H=c=>({r:md(c[0]),iv:QN[c[1]].slice(),b:c.length>3?md(c[3]):null});
+const has=(h,x)=>h.iv.some(v=>md(v)===x);
+const kind=h=>has(h,4)?(has(h,10)?"dom":"maj"):has(h,3)?(has(h,6)&&!has(h,7)?"dim":"min"):"oth";
+const mkH=(r,q)=>({r:md(r),iv:QN[q].slice(),b:null});
+const DQ3={0:"",2:"m",4:"m",5:"",7:"",9:"m",11:"dim"},DQ7={0:"M7",2:"m7",4:"m7",5:"M7",7:"7",9:"m7",11:"m7b5"};
+const is7=h=>has(h,10)||has(h,11);
+const addIv=(h,a)=>({...h,iv:srt(uq([...h.iv,...a]))});
+const swap=(h,from,to)=>({...h,iv:srt(uq(h.iv.map(v=>md(v)===from?v-md(v)+to:v)))});
+const drop=(h,x)=>({...h,iv:h.iv.filter(v=>md(v)!==x)});
+const third=h=>has(h,4)?4:has(h,3)?3:null;
+const same=(a,b)=>a.r===b.r&&srt(a.iv.map(md)).join()===srt(b.iv.map(md)).join();
+function TEN(h){const L={maj:[["add9",[14]],["6",[9]],["maj7",[11]],["maj9",[11,14]],["6/9",[9,14]],["maj7#11",[11,14,18]]],
+ dom:[["9",[14]],["13",[14,21]],["7b9",[13]],["7#9",[15]],["7#11",[18]],["7b13",[20]]],
+ min:[["m7",[10]],["m9",[10,14]],["m11",[10,14,17]],["m6",[9]],["madd9",[14]],["mMaj7",[11]]],
+ dim:[["dim7",[9]],["m7b5",[10]],["m7b5(11)",[10,17]]],oth:[["7",[10]],["add9",[14]]]}[kind(h)];
+ const seen=[];return L.map(([lb,a])=>({lb,h:addIv(h,a)})).filter(o=>{const k=srt(uq(o.h.iv.map(md))).join();if(same(o.h,h)||seen.includes(k))return false;seen.push(k);return true})}
+function REP(h){const t=third(h),o=[];
+ if(t!==null){o.push({lb:"sus4",h:swap(h,t,5)},{lb:"sus2",h:swap(h,t,2)},{lb:"長短反転",h:swap(h,t,t===4?3:4)})}
+ if(has(h,7)){o.push({lb:"aug",h:swap(h,7,8)},{lb:"♭5",h:swap(h,7,6)})}
+ o.push({lb:"パワー",h:{...h,iv:[0,7,12]}});
+ if(has(h,7)&&h.iv.length>2)o.push({lb:"5度抜き",h:drop(h,7)});
+ if(t!==null&&h.iv.length>2)o.push({lb:"3度抜き",h:drop(h,t)});
+ return o}
+function SUB(h,nx){const o=[],r=h.r,D=is7(h)?DQ7:DQ3;
+ const fam=[[0,9,4],[5,2],[7,11]].find(f=>f.includes(r));
+ if(fam)fam.filter(x=>x!==r).forEach(x=>o.push({lb:"代理",h:mkH(x,D[x])}));
+ [[0,"m"],[5,"m"],[8,"M7"],[10,""],[3,"M7"],[2,"m7b5"],[7,"m7"]].forEach(([x,q])=>o.push({lb:"借用",h:mkH(x,q)}));
+ o.push({lb:"セカンダリー",h:mkH(nx.r+7,"7")},{lb:"裏コード",h:mkH(nx.r+1,"7")},{lb:"経過dim",h:mkH(nx.r+11,"dim7")});
+ const pcs=uq(h.iv.map(v=>md(7-(r+v)))),id=ident(pcs,[]);if(id){o.push({lb:"ネガティブ",h:{r:id.r,iv:srt(pcs.map(p=>md(p-id.r))),b:null}})}
+ [[4,""],[8,""],[3,""],[9,""]].forEach(([d,q])=>o.push({lb:"メディアント",h:mkH(r+d,q)}));
+ const seen=[];return o.filter(x=>{const k=x.h.r+":"+srt(x.h.iv.map(md)).join();if(same(x.h,h)||seen.includes(k))return false;seen.push(k);return true})}
+function BAS(h,nx){const o=[];
+ [[3,"3度"],[4,"3度"],[5,"4度"],[2,"2度"],[6,"5度"],[7,"5度"],[8,"5度"],[9,"6度"],[10,"7度"],[11,"7度"]].forEach(([iv,n])=>{if(has(h,iv)&&!o.some(x=>x.lb===n+"ベース"))o.push({lb:n+"ベース",b:md(h.r+iv)})});
+ if(h.r!==0)o.push({lb:"主音ペダル",b:0});if(h.r!==7)o.push({lb:"属音ペダル",b:7});
+ if(nx.r!==h.r&&!o.some(x=>x.b===nx.r))o.push({lb:"次のルート",b:nx.r});return o}
+const SCALES=[["maj","メジャー",[0,2,4,5,7,9,11]],["nat","ナチュラル・マイナー",[0,2,3,5,7,8,10]],["har","ハーモニック・マイナー",[0,2,3,5,7,8,11]],["mel","メロディック・マイナー",[0,2,3,5,7,9,11]]];
+let SCL="maj";try{const v=localStorage.getItem("ct-scale");if(SCALES.some(x=>x[0]===v))SCL=v}catch(e){}
+const scaleArr=()=>SCALES.find(x=>x[0]===SCL)[2];
+const sIdx=(sc,p)=>{let i=sc.indexOf(md(p));if(i>=0)return i;for(let d=1;d<12;d++){i=sc.indexOf(md(p-d));if(i>=0)return i}return 0};
+function stepH(h,n){const sc=scaleArr();const mv=a=>{const i=sIdx(sc,a),j=(i+n)%7,oct=Math.floor((i+n)/7);return a-md(a)+sc[j]+12*oct};
+ const nr=mv(h.r),na=h.iv.map(v=>mv(h.r+v));return{r:md(nr),iv:srt(uq(na.map(a=>a-nr))),b:h.b==null?null:md(mv(h.b))}}
+const MOV=h=>[1,2,3,4,5,6].map(n=>({lb:n+"段上",h:stepH(h,n)}));
+const INV=h=>{const n=uq(h.iv.map(md)).length,o=[{lb:"第1転回",id:1},{lb:"第2転回",id:2}];if(n>=4)o.push({lb:"第3転回",id:3});o.push({lb:"下の第2転回",id:-1},{lb:"下の第1転回",id:-2});return o};
+const VOI=["オープン","ドロップ2","ドロップ3","スプレッド","シェル","ルートレスA","ルートレスB","4度積み","ミュー","オクターブ重ね","クラスター"].map(lb=>({lb,id:lb}));
+const MOT=["ラインクリシェ","sus4→3","アプローチ","6thディミニッシュ","ツーファイブ化"].map(lb=>({lb,id:lb}));
+const STY=["ロール","アルペジオ↑","アルペジオ↑↓","アルベルティ","チャールストン","4分刻み","裏拍スタブ"].map(lb=>({lb,id:lb}));
+const TPL=[["",[0,4,7]],["m",[0,3,7]],["7",[0,4,7,10]],["maj7",[0,4,7,11]],["m7",[0,3,7,10]],["dim",[0,3,6]],["aug",[0,4,8]],["sus4",[0,5,7]],["sus2",[0,2,7]],["6",[0,4,7,9]],["m6",[0,3,7,9]],["dim7",[0,3,6,9]],["m7b5",[0,3,6,10]],["7sus4",[0,5,7,10]],["(b5)",[0,4,6]],["7b5",[0,4,6,10]],["aug7",[0,4,8,10]],["maj7#5",[0,4,8,11]],["mMaj7",[0,3,7,11]],["add9",[0,2,4,7]],["madd9",[0,2,3,7]],["9",[0,2,4,7,10]],["maj9",[0,2,4,7,11]],["m9",[0,2,3,7,10]],["7b9",[0,1,4,7,10]],["7#9",[0,3,4,7,10]],["7#11",[0,4,6,7,10]],["7b13",[0,4,7,8,10]],["6/9",[0,2,4,7,9]],["maj7#11",[0,2,4,6,7,11]],["m11",[0,2,3,5,7,10]],["m7b5(11)",[0,3,5,6,10]],["13",[0,2,4,9,10]],["5",[0,7]],["(omit5)",[0,4]],["m(omit5)",[0,3]],["maj7(omit5)",[0,4,11]],["7(omit5)",[0,4,10]],["m7(omit5)",[0,3,10]],["maj7(omit3)",[0,7,11]],["7(omit3)",[0,7,10]],["sus2sus4",[0,2,5,7]],["7sus2",[0,2,7,10]],["m7#5",[0,3,8,10]],["sus4(b5)",[0,5,6]],["9sus4",[0,2,5,7,10]],["13",[0,2,4,7,9,10]],["13",[0,4,9,10]],["m13",[0,2,3,7,9,10]],["maj13",[0,2,4,7,9,11]],["m11",[0,3,5,7,10]],["maj9#11",[0,2,4,6,7,11]],["7#9b13",[0,3,4,8,10]],["m9(omit5)",[0,2,3,10]],["maj9(omit5)",[0,2,4,11]],["9(omit5)",[0,2,4,10]],["6(omit5)",[0,4,9]],["m6(omit5)",[0,3,9]],["add9(omit3)",[0,2,7]],["madd11",[0,3,5,7]],["add11",[0,4,5,7]],["6sus4",[0,5,7,9]],["maj7sus4",[0,5,7,11]],["maj7sus2",[0,2,7,11]],["aug9",[0,2,4,8,10]],["dim(maj7)",[0,3,6,11]],["maj7(13)",[0,4,7,9,11]],["m7(13)",[0,3,7,9,10]],["7(13)",[0,4,7,9,10]]];
+function ident(pcs,pref){const set=uq(pcs.map(md));for(const r of uq([...pref,...set])){if(!set.includes(r))continue;const iv=srt(uq(set.map(p=>md(p-r)))).join();for(const[nm,t]of TPL)if(srt(t).join()===iv)return{r,nm}}return null}
+function naming(h){const pcs=uq(h.iv.map(v=>md(h.r+v))),bass=h.b??h.r;const id=ident(pcs,[h.r,bass]);
+ if(!id)return{fl:pcs.map(p=>SH[p]).join(","),lab:"—"};const sl=bass!==id.r;
+ return{fl:SH[id.r]+id.nm+(sl?"/"+SH[bass]:""),lab:RN[id.r]+id.nm+(sl?"/"+RN[bass]:"")}}
+const solfH=h=>{const t=srt(uq(h.iv.map(md))).map(v=>DO[md(h.r+v)]).join("・"),b=h.b;return b!=null&&b!==h.r?t+" / "+DO[b]:t};
+const vState=(x,j)=>((VAR[x.n]||{})[j])||{};
+const ORDER=["mov","ten","rep","sub","bas","inv","voi","mot","sty"];
+function flatAll(x,j){const c=x.c[j],nx=H(x.c[(j+1)%x.c.length]),h=H(c),L={mov:6,ten:TEN(h).length,rep:REP(h).length,sub:SUB(h,nx).length,bas:BAS(h,nx).length,inv:INV(h).length,voi:VOI.length,mot:MOT.length,sty:STY.length};
+ const out=[];ORDER.forEach(cat=>{for(let i=1;i<=L[cat];i++)out.push([cat,i])});return out}
+function build(x,j){const c=x.c[j];let V=vState(x,j);if(V.all){const f=flatAll(x,j),e=f[(V.all-1)%f.length];V={[e[0]]:e[1]}}const nx=H(x.c[(j+1)%x.c.length]);let h=H(c);const tags=[];
+ const pick=(cat,l)=>{const i=V[cat]||0;if(!i||!l.length)return null;const o=l[(i-1)%l.length];tags.push({cat,lb:o.lb});return o};
+ let o=pick("sub",SUB(h,nx));if(o)h=o.h;
+ o=pick("mov",MOV(h));if(o)h=o.h;
+ o=pick("rep",REP(h));if(o)h={...o.h,b:h.b};
+ o=pick("ten",TEN(h));if(o)h={...o.h,b:h.b};
+ o=pick("bas",BAS(h,nx));if(o)h={...h,b:o.b};
+ const inv=pick("inv",INV(h)),voi=pick("voi",VOI),mot=pick("mot",MOT),sty=pick("sty",STY);
+ return{h,inv:inv&&inv.id,voi:voi&&voi.id,mot:mot&&mot.id,sty:sty&&sty.id,tags,nx,beats:c[2],x,j}}
+const candLen=(x,j,cat)=>{const c=x.c[j],nx=H(x.c[(j+1)%x.c.length]);const B=build(x,j),h=B.h;
+ return({mov:()=>6,ten:()=>TEN(h).length,rep:()=>REP(h).length,sub:()=>SUB(H(c),nx).length,bas:()=>BAS(h,nx).length,inv:()=>INV(h).length,voi:()=>VOI.length,mot:()=>MOT.length,sty:()=>STY.length})[cat]()};
+/* voicing of one harmony */
+function voiceH(h,inv,voi){const R=48+h.r+(h.r<4?12:0),iv=srt(uq(h.iv));const has7=x=>iv.find(v=>md(v)===x);
+ let n=null;
+ if(voi){const close=iv.map(v=>R+v),k=kind(h),t3=[4,3,5,2].map(has7).find(v=>v!=null),t5=[7,6,8].map(has7).find(v=>v!=null)??7,t7=[10,11,9].map(has7).find(v=>v!=null),t9=[14,13,15,2].map(has7).find(v=>v!=null)??14;
+  const S=c=>srt(c);
+  switch(voi){case"オープン":n=S(close);if(n.length>=3)n[1]+=12;break;
+   case"ドロップ2":n=S(close);if(n.length>=3)n[n.length-2]-=12;break;
+   case"ドロップ3":n=S(close);if(n.length>=4)n[n.length-3]-=12;else if(n.length===3)n[0]+=0,n[1]-=12;break;
+   case"スプレッド":n=[R-12,...iv.filter(v=>md(v)).map(v=>R+v+(v<7?12:0))];break;
+   case"シェル":n=[R,R+(t3??4),R+(t7??t5)];break;
+   case"ルートレスA":n=[t3??4,t5,t7,t9].filter(v=>v!=null).map(v=>R+md(v)+(md(v)<md(t3??4)?12:0));break;
+   case"ルートレスB":n=t7!=null?[R+md(t7)-12,R+md(t9)-12+(md(t9)<md(t7)?12:0),R+md(t3??4),R+t5]:[t3??4,t5,t9].map(v=>R+md(v)+(md(v)<md(t3??4)?12:0));break;
+   case"4度積み":n=(k==="min"?[0,5,10,15,19]:k==="dom"?[4,10,14,21]:[4,9,14,19]).map(v=>R+v);break;
+   case"ミュー":n=S(uq([...close.filter(m=>m<R+12),R+2]));break;
+   case"オクターブ重ね":n=S(uq([...close,R+12]));break;
+   case"クラスター":n=S(uq([...iv.map(v=>R+md(v)),R+2]));break}
+  n=S(uq(n))}
+ if(inv){if(!n)n=iv.map(v=>R+v);n=srt(n);for(let i=0;i<inv;i++){n.push(n.shift()+12);n=srt(n)}for(let i=0;i<-inv;i++){n.unshift(n.pop()-12);n=srt(n)}}
+ if(n){while(Math.min(...n)<45)n=n.map(m=>m+12);while(Math.max(...n)>86)n=n.map(m=>m-12);prevV=n}
+ else{const pcs=uq(iv.map(v=>md(h.r+v))),cen=prevV?prevV.reduce((a,b)=>a+b,0)/prevV.length:62;
+  n=srt(pcs.map(pc=>{let m=pc+12*Math.round((cen-pc)/12);while(m<52)m+=12;while(m>74)m-=12;return m}));for(let i=1;i<n.length;i++)if(n[i]<=n[i-1])n[i]+=12;prevV=n}
+ let bass=36+(h.b??h.r);if(bass>47)bass-=12;return{notes:n,bass}}
+/* motion -> segments */
+function segs(B){const h=B.h,nx=B.nx,bs=h.b??h.r,m=B.mot;const seg=(f0,f1,hh)=>({f0,f1,h:hh});
+ if(!m)return[seg(0,1,h)];
+ if(m==="ラインクリシェ"){const k=kind(h);if(k==="min"||k==="dim"){const base=drop(h,0);return[0,11,10,9].map((v,i)=>seg(i/4,(i+1)/4,{...base,iv:srt(uq([...base.iv.filter(x=>![10,11,9].includes(md(x))),v===0?12:v])),b:bs}))}
+  const base=drop(h,7);return[7,8,9,10].map((v,i)=>seg(i/4,(i+1)/4,{...base,iv:srt(uq([...base.iv,v])),b:bs}))}
+ if(m==="sus4→3"){const t=third(h);return t===null?[seg(0,1,h)]:[seg(0,.5,{...swap(h,t,5),b:h.b}),seg(.5,1,h)]}
+ if(m==="アプローチ")return[seg(0,.75,h),seg(.75,1,{r:md(nx.r+1),iv:nx.iv.slice(),b:null})];
+ if(m==="6thディミニッシュ"){const k=kind(h),six=k==="min"?{...h,iv:srt(uq([...h.iv.filter(v=>![10,11].includes(md(v))),9]))}:k==="maj"?{...h,iv:srt(uq([...h.iv.filter(v=>md(v)!==11),9]))}:h;
+  const dim={r:md(h.r+11),iv:[0,3,6,9],b:bs};const n=Math.max(2,Math.round(B.beats));return Array.from({length:n},(_,i)=>seg(i/n,(i+1)/n,i%2?dim:six))}
+ if(m==="ツーファイブ化")return[seg(0,.5,mkH(nx.r+2,"m7")),seg(.5,1,mkH(nx.r+7,"7"))];
+ return[seg(0,1,h)]}
+/* schedule one chord */
+const BC=new WeakMap();function baseRef(x,j){let ch=BC.get(x);if(!ch){const sv=prevV;prevV=null;ch=[];for(let p=0;p<2;p++)x.c.forEach((c,i)=>{ch[i]=voiceH(H(c),0,null).notes});prevV=sv;BC.set(x,ch)}return ch[(j-1+x.c.length)%x.c.length]}
+function schedChord(B,t,spb){if(B.x)prevV=baseRef(B.x,B.j);const total=B.beats;segs(B).forEach(sg=>{const st=t+sg.f0*total*spb,L=(sg.f1-sg.f0)*total,Ls=L*spb,{notes,bass}=voiceH(sg.h,B.inv,B.voi);
+  const nt=(m,tt,d,v)=>note(m,tt+hT(),Math.max(.05,d),hV(v,.12)),vel=(n,i)=>.12*(i===n.length-1?1.3:i===0?.95:.8);
+  const sty=B.sty;
+  if(sty==="裏拍スタブ"){for(let b=0;b<L;b++){nt(bass,st+b*spb,spb*.9,.2);if(b+.5<L)notes.forEach((m,i)=>nt(m,st+(b+.5)*spb,spb*.22,vel(notes,i)))}return}
+  nt(bass,st,Ls*.98,.22);
+  if(!sty)notes.forEach((m,i)=>nt(m,st,Ls*.98,vel(notes,i)));
+  else if(sty==="ロール")notes.forEach((m,i)=>nt(m,st+i*.035,Ls*.98-i*.035,vel(notes,i)));
+  else if(sty==="アルペジオ↑"||sty==="アルペジオ↑↓"){const seq=sty==="アルペジオ↑"?notes:notes.concat(notes.slice(1,-1).reverse());for(let s=0;s<L*2;s++)nt(seq[s%seq.length],st+s*spb/2,spb*.9,.12)}
+  else if(sty==="アルベルティ"){const lo=notes[0],hi=notes[notes.length-1],mi=notes[Math.floor((notes.length-1)/2)]||lo,seq=[lo,hi,mi,hi];for(let s=0;s<L*2;s++)nt(seq[s%4],st+s*spb/2,spb*.5,.11)}
+  else if(sty==="チャールストン"){for(let b=0;b<L;b+=4){notes.forEach((m,i)=>nt(m,st+b*spb,spb*1.3,vel(notes,i)));if(b+1.5<L)notes.forEach((m,i)=>nt(m,st+(b+1.5)*spb,spb*.4,vel(notes,i)))}}
+  else if(sty==="4分刻み"){for(let b=0;b<L;b++)notes.forEach((m,i)=>nt(m,st+b*spb,spb*.7,vel(notes,i)*(b%2?.8:1)))}})}
+
+/* ===== audio ===== */
+const Q={"":[0,4,7],m:[0,3,7],"7":[0,4,7,10],M7:[0,4,7,11],m7:[0,3,7,10],m6:[0,3,7,9],mM7:[0,3,7,11],m9:[0,3,7,10,14],M9:[0,4,7,11,14],"9":[0,4,7,10,14],dim:[0,3,6],m7b5:[0,3,6,10],dim7:[0,3,6,9],sus4:[0,5,7],"7sus4":[0,5,7,10],aug:[0,4,8],"6":[0,4,7,9],add9:[0,4,7,14],"7b9":[0,4,7,10,13],"5":[0,7,12],m11:[0,3,7,10,14,17],"13":[0,4,10,14,21]};
+const KEY=0;let BPM=88;try{const b=+localStorage.getItem("ct-bpm");if(b>=50&&b<=200)BPM=b}catch(e){}let ctx,bus,live=[],tm=[],playing=false,prevV=null;
+function ensure(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();const comp=ctx.createDynamicsCompressor();bus=ctx.createGain();bus.gain.value=.8;bus.connect(comp);comp.connect(ctx.destination);
+ const rev=ctx.createConvolver(),L=ctx.sampleRate*2.5,ir=ctx.createBuffer(2,L,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)}rev.buffer=ir;
+ const wet=ctx.createGain();wet.gain.value=.22;bus.connect(wet);wet.connect(rev);rev.connect(comp)}if(ctx.state==="suspended")ctx.resume()}
+function note(m,t,d,v){const f=440*2**((m-69)/12),g=ctx.createGain();g.connect(bus);const o=ctx.createOscillator(),o2=ctx.createOscillator(),g2=ctx.createGain();o.type="triangle";o.frequency.value=f;o2.type="sine";o2.frequency.value=f*2;g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setTargetAtTime(v*.2,t+.006,.5);g.gain.setTargetAtTime(0,t+d,.08);[o,o2].forEach(x=>{x.start(t);x.stop(t+d+.6)});live.push(g)}
+function voicing(c){const root=(KEY+c[0])%12,pcs=Q[c[1]].map(x=>(root+x)%12),cen=prevV?prevV.reduce((a,b)=>a+b,0)/prevV.length:62;
+ const v=pcs.map(pc=>{let m=pc+12*Math.round((cen-pc)/12);while(m<52)m+=12;while(m>74)m-=12;return m}).sort((a,b)=>a-b);for(let i=1;i<v.length;i++)if(v[i]<=v[i-1])v[i]+=12;
+ prevV=v;let bass=36+(c.length>3?(KEY+c[3])%12:root);if(bass>47)bass-=12;return{bass,v}}
+const hV=(v,a)=>v*(1-a/2+Math.random()*a),hT=()=>Math.random()*.008;
+function hl(li,j){li.querySelectorAll(".chd").forEach((b,n)=>b.classList.toggle("on",n===j))}
+function stop(){if(sched){clearInterval(sched);sched=null}tm.forEach(clearTimeout);tm=[];if(ctx){const now=ctx.currentTime;live.forEach(g=>{g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(0,now,.03)})}live=[];
+ pr.querySelectorAll("li").forEach(li=>{li.classList.remove("playing");hl(li,-1)})}
+let sched=null;
+function start(){stop();ensure();playing=true;setBtn();const i=list.findIndex(x=>x.n===selP);if(i<0)return;const prog=list[i],li=pr.children[i];li.classList.add("playing");prevV=null;
+ let j=0,t=ctx.currentTime+.06;
+ const tick=()=>{if(!playing)return;while(t<ctx.currentTime+.12){const spb=60/BPM,c=prog.c[j],jj=j;schedChord(build(prog,jj),t,spb);
+   tm.push(setTimeout(()=>hl(li,jj),Math.max(0,(t-ctx.currentTime)*1000)));t+=c[2]*spb;j=(j+1)%prog.c.length}};
+ tick();sched=setInterval(tick,25)}
+const bv=document.getElementById("bval");bv.textContent=BPM;
+const bd=document.getElementById("bdrag");
+const setB=d=>{BPM=Math.max(50,Math.min(200,BPM+d));bv.textContent=BPM;bd.setAttribute("aria-valuenow",BPM);try{localStorage.setItem("ct-bpm",BPM)}catch(e){}};
+bd.setAttribute("aria-valuenow",BPM);
+let dg=null;
+bd.addEventListener("pointerdown",e=>{dg={y:e.clientY,b:BPM,id:e.pointerId};bd.setPointerCapture(e.pointerId);bd.classList.add("drag")});
+bd.addEventListener("pointermove",e=>{if(!dg||e.pointerId!==dg.id)return;const n=Math.round(dg.b+(dg.y-e.clientY)/5);if(n!==BPM)setB(n-BPM)});
+["pointerup","pointercancel"].forEach(ev=>bd.addEventListener(ev,()=>{dg=null;bd.classList.remove("drag")}));
+bd.addEventListener("wheel",e=>{e.preventDefault();setB(e.deltaY<0?1:-1)},{passive:false});
+bd.addEventListener("keydown",e=>{if(e.key==="ArrowUp"){e.preventDefault();setB(1)}else if(e.key==="ArrowDown"){e.preventDefault();setB(-1)}});
+[["bdown",-1],["bup",1]].forEach(([id,d])=>{const el=document.getElementById(id);let t1,t2;
+ const end=()=>{clearTimeout(t1);clearInterval(t2)};
+ el.addEventListener("pointerdown",e=>{e.preventDefault();setB(d);t1=setTimeout(()=>{t2=setInterval(()=>setB(d*2),60)},400)});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,end));
+ el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();setB(d)}})});
+/* ===== category + tap ===== */
+const catsEl=document.getElementById("cats");
+function drawCats(){catsEl.innerHTML=CAT.map(([id,n])=>`<button role="tab" data-c="${id}" aria-selected="${id===CUR}">${n}</button>`).join("");const c=CAT.find(x=>x[0]===CUR);document.getElementById("cdesc").textContent=CUR==="all"?"コードをタップするたびに、全カテゴリの変化が1つずつ順番に切り替わります。最後は元に戻ります":`コードをタップするたびに「${c[1]}」が切り替わります（${c[2]}）。最後は元に戻ります`}
+const sclEl=document.getElementById("scls");
+function drawScl(){sclEl.hidden=CUR!=="mov";sclEl.innerHTML=SCALES.map(([id,n,a])=>`<button data-s="${id}" aria-pressed="${id===SCL}">${n}</button>`).join("")}
+sclEl.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;SCL=b.dataset.s;try{localStorage.setItem("ct-scale",SCL)}catch(e){}drawScl();redrawAll()});
+catsEl.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;CUR=b.dataset.c;try{localStorage.setItem("ct-cat3",CUR)}catch(e){}drawCats();drawScl();redrawAll()});
+function curIdx(){return list.findIndex(x=>x.n===selP)}
+function redrawAll(){pr.querySelectorAll("li").forEach((li,i)=>li.querySelectorAll(".chd").forEach((b,j)=>{b.innerHTML=boxIn(list[i],j)}));updReset()}
+function updReset(){const x=list[curIdx()];document.getElementById("reset").disabled=!(x&&VAR[x.n]&&Object.keys(VAR[x.n]).length)}
+function audition(x,j){if(playing)return;ensure();prevV=null;const B=build(x,j);schedChord({...B,beats:Math.min(B.beats,4)},ctx.currentTime+.03,60/BPM)}
+pr.addEventListener("click",e=>{const box=e.target.closest(".chd");if(!box)return;const li=box.closest("li"),i=[...pr.children].indexOf(li),j=+box.dataset.j,x=list[i];
+ const n=CUR==="all"?flatAll(x,j).length:candLen(x,j,CUR);if(!n)return;VAR[x.n]=VAR[x.n]||{};let V=VAR[x.n][j]=VAR[x.n][j]||{};
+ if(CUR==="all"){const nv=((V.all||0)+1)%(n+1);V=VAR[x.n][j]={};if(nv)V.all=nv}else{if(V.all){const f=flatAll(x,j),e=f[(V.all-1)%f.length];delete V.all;V[e[0]]=e[1]}V[CUR]=((V[CUR]||0)+1)%(n+1)}
+ if(!V[CUR])delete V[CUR];if(!Object.keys(V).length)delete VAR[x.n][j];if(!Object.keys(VAR[x.n]).length)delete VAR[x.n];saveV();
+ box.innerHTML=boxIn(x,j);box.classList.remove("pop");void box.offsetWidth;box.classList.add("pop");updReset();audition(x,j)});
+document.getElementById("reset").onclick=()=>{const x=list[curIdx()];if(!x)return;delete VAR[x.n];saveV();redrawAll()};
+drawCats();drawScl();
+const pb=document.getElementById("play");
+function setBtn(){pb.classList.toggle("on",playing);pb.setAttribute("aria-label",playing?"停止":"再生");pb.innerHTML=playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6h10v12H7z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'}
+pb.addEventListener("click",()=>{if(playing){playing=false;stop();setBtn()}else start()});
+document.addEventListener("keydown",e=>{if(e.key===" "&&e.target.tagName!=="BUTTON"){e.preventDefault();pb.click()}});
+const nm=document.getElementById("gname"),dots=document.getElementById("dots");
+dots.innerHTML=G.map(()=>"<i></i>").join("");
+function draw(d){const[,n,c]=G[k];nm.textContent="";nm.append(n);const sp=document.createElement("span");sp.className="ct en";sp.textContent=c;nm.append(sp);
+ dots.querySelectorAll("i").forEach((x,i)=>x.classList.toggle("on",i===k));
+ if(d){nm.style.setProperty("--dx",(d>0?10:-10)+"px");nm.classList.remove("slide");void nm.offsetWidth;nm.classList.add("slide")}
+ try{localStorage.setItem("ct-genre",G[k][0])}catch(e){}drawP();if(typeof playing!=="undefined"&&playing)start()}
+const go=d=>{k=(k+d+G.length)%G.length;draw(d)};
+const gl=document.getElementById("glist");
+const openG=o=>{gl.hidden=!o;nm.setAttribute("aria-expanded",o);if(o)gl.innerHTML=G.map(([id,n,c],i)=>`<button data-k="${i}" aria-current="${i===k}">${n}<span>${c}</span></button>`).join("")};
+nm.addEventListener("click",()=>openG(gl.hidden));
+gl.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const t=+b.dataset.k,d=t-k;openG(false);if(d){k=t;draw(d>0?1:-1)}});
+document.addEventListener("click",e=>{if(!gl.hidden&&!e.target.closest("#glist")&&!e.target.closest("#gname"))openG(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")openG(false)});
+document.getElementById("gprev").onclick=()=>go(-1);
+document.getElementById("gnext").onclick=()=>go(1);
+document.addEventListener("keydown",e=>{if(e.target===pr)return;if(e.key==="ArrowLeft")go(-1);else if(e.key==="ArrowRight")go(1)});
+draw(0);
+}
+</script>
+</body>
+</html>
