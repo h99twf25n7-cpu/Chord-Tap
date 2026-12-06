@@ -1,0 +1,60 @@
+name: build-mac
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: ChordTap-files
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build
+        run: cmake --build build --config Release --target ChordTap_VST3 ChordTap_AU ChordTap_Standalone -j 4
+
+      - name: Sign (ad-hoc) and package
+        run: |
+          set -e
+          OUT=build/ChordTap_artefacts/Release
+          mkdir -p dist/ChordTap
+          cp -R "$OUT/VST3/ChordTap.vst3" dist/ChordTap/
+          cp -R "$OUT/AU/ChordTap.component" dist/ChordTap/
+          cp -R "$OUT/Standalone/ChordTap.app" dist/ChordTap/
+          for b in dist/ChordTap/*.vst3 dist/ChordTap/*.component dist/ChordTap/*.app; do codesign --force --deep -s - "$b"; done
+          cp packaging/install.command dist/ChordTap/
+          cp packaging/README.txt dist/ChordTap/
+          chmod +x dist/ChordTap/install.command
+          cd dist && ditto -c -k --keepParent ChordTap ChordTap-mac.zip
+
+      - name: Validate AU (auval)
+        continue-on-error: true
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R dist/ChordTap/ChordTap.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -v aumu Cdtp Ctap
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChordTap-mac
+          path: ChordTap-files/dist/ChordTap-mac.zip
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: ChordTap Mac build ${{ github.run_number }}
+          files: ChordTap-files/dist/ChordTap-mac.zip
