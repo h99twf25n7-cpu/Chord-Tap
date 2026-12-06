@@ -18,6 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Use updated files
+        working-directory: .
+        run: |
+          cp -R Source/. ChordTap-files/Source/
+          cp -R tools/. ChordTap-files/tools/
+
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
 
